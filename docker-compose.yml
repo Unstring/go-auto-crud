@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # MySQL Database
+  mysql:
+    image: mysql:8.0
+    container_name: go-crud-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: crud_api
+      MYSQL_USER: crud_user
+      MYSQL_PASSWORD: crud_pass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      - crud-network
+
+  # Go-CRUD-API Server
+  api:
+    build: .
+    container_name: go-crud-api
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      GO_CRUD_API_DRIVER: mysql
+      GO_CRUD_API_ADDRESS: mysql
+      GO_CRUD_API_PORT: 3306
+      GO_CRUD_API_USERNAME: crud_user
+      GO_CRUD_API_PASSWORD: crud_pass
+      GO_CRUD_API_DATABASE: crud_api
+      GO_CRUD_API_JWT_SECRET: dev-secret-change-in-production-min-32-chars
+      GO_CRUD_API_AUTH_ENABLED: "true"
+      GO_CRUD_API_ACTIVITY_LOG_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./cors.txt:/app/cors.txt:ro
+      - ./firewall.txt:/app/firewall.txt:ro
+    networks:
+      - crud-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+
+networks:
+  crud-network:
+    driver: bridge

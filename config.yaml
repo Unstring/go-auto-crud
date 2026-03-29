@@ -1,0 +1,102 @@
+# Go-CRUD-API — configuration
+# Sensitive values (password, JWT secret) belong in .env only.
+# Priority: this file → .env → OS environment variables → CLI flags
+
+# ── Database ──────────────────────────────────────────────────────────────────
+driver:   mysql
+address:  127.0.0.1
+port:     3307
+database: crud_api
+# username / password → .env
+
+# ── Server ────────────────────────────────────────────────────────────────────
+listenAddr: ":8080"
+debug:      false
+
+# ── Middleware ────────────────────────────────────────────────────────────────
+# cors     — CORS headers (origins from cors.txt)
+# firewall — IP allowlist (IPs from firewall.txt)
+# pageLimits / joinLimits — scraping protection
+middlewares: cors,pageLimits,joinLimits
+controllers: records,openapi,status
+
+# ── CORS & Firewall files ─────────────────────────────────────────────────────
+corsFile:     cors.txt      # one origin per line, empty = allow all
+firewallFile: firewall.txt  # one IP/CIDR per line, empty = allow all
+
+cors:
+  allowHeaders:     "Content-Type, Authorization, X-Authorization"
+  allowMethods:     "OPTIONS, GET, PUT, POST, DELETE, PATCH"
+  allowCredentials: "true"
+  maxAge:           "1728000"
+
+firewall:
+  reverseProxy: "false"
+
+# ── Connection pool ───────────────────────────────────────────────────────────
+poolMaxOpen: 25
+poolMaxIdle: 5
+poolMaxLife: 300
+
+# ── Auth (separate database: {database}_auth) ─────────────────────────────────
+authEnabled:   true
+authRequired:  false   # true = every /records/* request needs a valid JWT
+jwtAccessTTL:  3600    # 1 hour
+jwtRefreshTTL: 604800  # 7 days
+# jwtSecret → .env
+
+# Auth table names (optional, defaults shown)
+# authUsersTable: auth_users
+# authRolesTable: auth_roles
+# authUserRolesTable: auth_user_roles
+# authPermissionsTable: auth_permissions
+# authACLTable: auth_acl
+# authPublicResourcesTable: auth_public_resources
+# authTokensTable: auth_tokens
+
+# Auth column names (optional, defaults shown)
+# authIdentifierColumn: identifier
+# authPasswordColumn: password
+# authDisplayNameColumn: display_name
+# authIsActiveColumn: is_active
+
+# Auth default values (optional, defaults shown)
+# authDefaultAdminUser: admin
+# authDefaultAdminPassword: changeme
+# authDefaultAdminRole: superadmin
+# authMinPasswordLength: 8
+
+# Auth routes (optional, defaults shown)
+# authLoginRoute: /auth/login
+# authRegisterRoute: /auth/register
+# authMeRoute: /auth/me
+# authRefreshRoute: /auth/refresh
+# authLogoutRoute: /auth/logout
+# authSyncRoute: /auth/sync
+
+# ── Activity log (separate database: {database}_activity) ────────────────────
+activityLogEnabled:   true
+activityLogPartition: monthly   # daily | weekly | monthly
+# activityLogTablePrefix: activity_log  # optional, default shown
+
+# Activity log route (optional, default shown)
+# activityLogRoute: /activity-log
+
+# ── API routes (optional, defaults shown) ─────────────────────────────────────
+# recordsRoute: /records
+# openAPIRoute: /openapi
+# statusRoute: /status
+
+# ── Soft delete ───────────────────────────────────────────────────────────────
+softDelete:       false
+softDeleteColumn: is_active
+
+# ── Limits ────────────────────────────────────────────────────────────────────
+joinLimits:
+  depth:   3
+  tables:  5
+  records: 25
+
+pageLimits:
+  pages:   10
+  records: 25

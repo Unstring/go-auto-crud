@@ -1,0 +1,139 @@
+# GoReleaser configuration for building cross-platform binaries
+# https://goreleaser.com
+
+project_name: go-crud-api
+
+before:
+  hooks:
+    - go mod tidy
+    - go test ./...
+
+builds:
+  - id: go-crud-api
+    main: ./cmd/server/main.go
+    binary: go-crud-api
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+      - arm
+    goarm:
+      - 6
+      - 7
+    ignore:
+      - goos: windows
+        goarch: arm64
+      - goos: windows
+        goarch: arm
+    ldflags:
+      - -s -w
+      - -X main.version={{.Version}}
+      - -X main.commit={{.Commit}}
+      - -X main.date={{.Date}}
+
+archives:
+  - id: go-crud-api
+    format: tar.gz
+    name_template: >-
+      {{ .ProjectName }}_
+      {{- .Version }}_
+      {{- .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "386" }}i386
+      {{- else }}{{ .Arch }}{{ end }}
+      {{- if .Arm }}v{{ .Arm }}{{ end }}
+    format_overrides:
+      - goos: windows
+        format: zip
+    files:
+      - LICENSE
+      - README.md
+      - QUICKSTART.md
+      - CONFIGURATION.md
+      - config.yaml
+      - .env.example
+      - cors.txt
+      - firewall.txt
+
+checksum:
+  name_template: 'checksums.txt'
+
+snapshot:
+  name_template: "{{ incpatch .Version }}-next"
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^docs:'
+      - '^test:'
+      - '^chore:'
+      - Merge pull request
+      - Merge branch
+
+release:
+  github:
+    owner: YOUR_USERNAME
+    name: go-crud-api
+  draft: false
+  prerelease: auto
+  name_template: "{{.ProjectName}} v{{.Version}}"
+  header: |
+    ## Go-CRUD-API {{.Version}}
+    
+    Turn any MySQL/PostgreSQL/SQLite database into a REST API instantly!
+    
+    ### What's New
+    
+  footer: |
+    ## Installation
+    
+    Download the binary for your platform, create a `config.yaml` and `.env` file, and run!
+    
+    See [QUICKSTART.md](https://github.com/YOUR_USERNAME/go-crud-api/blob/main/QUICKSTART.md) for detailed instructions.
+    
+    ## Full Changelog
+    
+    **Full Changelog**: https://github.com/YOUR_USERNAME/go-crud-api/compare/{{.PreviousTag}}...{{.Tag}}
+
+dockers:
+  - image_templates:
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:{{ .Version }}-amd64"
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:latest-amd64"
+    use: buildx
+    dockerfile: Dockerfile
+    build_flag_templates:
+      - "--platform=linux/amd64"
+      - "--label=org.opencontainers.image.created={{.Date}}"
+      - "--label=org.opencontainers.image.title={{.ProjectName}}"
+      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
+      - "--label=org.opencontainers.image.version={{.Version}}"
+  
+  - image_templates:
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:{{ .Version }}-arm64"
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:latest-arm64"
+    use: buildx
+    goarch: arm64
+    dockerfile: Dockerfile
+    build_flag_templates:
+      - "--platform=linux/arm64"
+      - "--label=org.opencontainers.image.created={{.Date}}"
+      - "--label=org.opencontainers.image.title={{.ProjectName}}"
+      - "--label=org.opencontainers.image.revision={{.FullCommit}}"
+      - "--label=org.opencontainers.image.version={{.Version}}"
+
+docker_manifests:
+  - name_template: "ghcr.io/YOUR_USERNAME/go-crud-api:{{ .Version }}"
+    image_templates:
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:{{ .Version }}-amd64"
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:{{ .Version }}-arm64"
+  
+  - name_template: "ghcr.io/YOUR_USERNAME/go-crud-api:latest"
+    image_templates:
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:latest-amd64"
+      - "ghcr.io/YOUR_USERNAME/go-crud-api:latest-arm64"
